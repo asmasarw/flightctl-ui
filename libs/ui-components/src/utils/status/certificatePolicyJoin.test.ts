@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { ApiVersion, type EnrollmentApprovalPolicy } from '@flightctl/types';
 
-import { buildCertificatePolicyNamesMap, formatUsedByPolicies } from './certificatePolicyJoin';
+import {
+  buildCertificatePolicyNamesMap,
+  formatUsedByPolicies,
+  resolveUsedByPoliciesState,
+} from './certificatePolicyJoin';
 
 const buildPolicy = (name: string, certificateName: string): EnrollmentApprovalPolicy => ({
   apiVersion: ApiVersion.ApiVersionFlightctlIoV1beta1,
@@ -40,5 +44,62 @@ describe('formatUsedByPolicies', () => {
     expect(formatUsedByPolicies(['Warehouse edge', 'Warehouse pilot'])).toBe('Warehouse edge, Warehouse pilot');
     expect(formatUsedByPolicies([])).toBe('');
     expect(formatUsedByPolicies(undefined)).toBe('');
+  });
+});
+
+describe('resolveUsedByPoliciesState', () => {
+  it('returns unavailable when the user cannot list policies', () => {
+    expect(
+      resolveUsedByPoliciesState({
+        canListPolicies: false,
+        isLoading: true,
+        error: undefined,
+        policyNames: ['North'],
+      }),
+    ).toEqual({ status: 'unavailable' });
+  });
+
+  it('returns loading while the policy list is in flight', () => {
+    expect(
+      resolveUsedByPoliciesState({
+        canListPolicies: true,
+        isLoading: true,
+        error: undefined,
+        policyNames: undefined,
+      }),
+    ).toEqual({ status: 'loading' });
+  });
+
+  it('returns error when the policy list failed', () => {
+    expect(
+      resolveUsedByPoliciesState({
+        canListPolicies: true,
+        isLoading: false,
+        error: new Error('403'),
+        policyNames: undefined,
+      }),
+    ).toEqual({ status: 'error' });
+  });
+
+  it('returns ready with names after a successful fetch', () => {
+    expect(
+      resolveUsedByPoliciesState({
+        canListPolicies: true,
+        isLoading: false,
+        error: undefined,
+        policyNames: ['North onboarding'],
+      }),
+    ).toEqual({ status: 'ready', names: ['North onboarding'] });
+  });
+
+  it('returns ready with an empty list when no policies use the certificate', () => {
+    expect(
+      resolveUsedByPoliciesState({
+        canListPolicies: true,
+        isLoading: false,
+        error: undefined,
+        policyNames: [],
+      }),
+    ).toEqual({ status: 'ready', names: [] });
   });
 });

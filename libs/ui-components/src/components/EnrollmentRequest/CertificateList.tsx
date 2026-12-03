@@ -12,7 +12,9 @@ import ResourceListEmptyState from '../common/ResourceListEmptyState';
 import TablePagination from '../Table/TablePagination';
 import { useTranslation } from '../../hooks/useTranslation';
 import { useFetchPeriodically } from '../../hooks/useFetchPeriodically';
-import { buildCertificatePolicyNamesMap } from '../../utils/status/certificatePolicyJoin';
+import { buildCertificatePolicyNamesMap, resolveUsedByPoliciesState } from '../../utils/status/certificatePolicyJoin';
+import { RESOURCE, VERB } from '../../types/rbac';
+import { usePermissionsContext } from '../common/PermissionsContext';
 import CertificateTableRow from './CertificateTableRow';
 import { useCertificateSigningRequests } from './useCertificateSigningRequests';
 
@@ -35,9 +37,11 @@ export const getCertificateTableColumns = (t: TFunction): ApiTableColumn[] => [
 const CertificateList = () => {
   const { t } = useTranslation();
   const columns = React.useMemo(() => getCertificateTableColumns(t), [t]);
+  const { checkPermissions } = usePermissionsContext();
+  const [canListPolicies] = checkPermissions([{ kind: RESOURCE.ENROLLMENT_APPROVAL_POLICY, verb: VERB.LIST }]);
   const [certificates, isLoading, error, , pagination] = useCertificateSigningRequests();
-  const [policyList] = useFetchPeriodically<EnrollmentApprovalPolicyList>({
-    endpoint: 'enrollmentapprovalpolicies',
+  const [policyList, policiesLoading, policiesError] = useFetchPeriodically<EnrollmentApprovalPolicyList>({
+    endpoint: canListPolicies ? 'enrollmentapprovalpolicies' : '',
   });
 
   const policyNamesByCertificate = React.useMemo(
@@ -60,13 +64,14 @@ const CertificateList = () => {
           <Tbody>
             {certificates.map((csr, index) => {
               const name = csr.metadata.name as string;
+              const usedByPoliciesState = resolveUsedByPoliciesState({
+                canListPolicies,
+                isLoading: policiesLoading,
+                error: policiesError,
+                policyNames: policyNamesByCertificate[name] || [],
+              });
               return (
-                <CertificateTableRow
-                  key={name}
-                  csr={csr}
-                  rowIndex={index}
-                  usedByPolicies={policyNamesByCertificate[name]}
-                />
+                <CertificateTableRow key={name} csr={csr} rowIndex={index} usedByPoliciesState={usedByPoliciesState} />
               );
             })}
           </Tbody>

@@ -5,17 +5,19 @@ import { type CertificateSigningRequest, type CertificateSigningRequestList } fr
 import { useFetchPeriodically } from '../../hooks/useFetchPeriodically';
 import { type PaginationDetails, useTablePagination } from '../../hooks/useTablePagination';
 import { PAGE_SIZE } from '../../constants';
+import { isEnrollmentCertificate } from '../../utils/status/certificateSigningRequest';
 
 const getCertificateSigningRequestsEndpoint = (nextContinue?: string) => {
   const params = new URLSearchParams();
+  // Drop agent-created, device-owned CSRs (management certs and renewals).
+  params.set('fieldSelector', '!metadata.owner');
   if (nextContinue !== undefined) {
     params.set('limit', `${PAGE_SIZE}`);
   }
   if (nextContinue) {
     params.set('continue', nextContinue);
   }
-  const query = params.toString();
-  return query ? `certificatesigningrequests?${query}` : 'certificatesigningrequests';
+  return `certificatesigningrequests?${params.toString()}`;
 };
 
 export const useCertificateSigningRequests = (): [
@@ -37,6 +39,8 @@ export const useCertificateSigningRequests = (): [
     onPageFetched,
   );
 
+  const enrollmentItems = React.useMemo(() => (csrList?.items || []).filter(isEnrollmentCertificate), [csrList?.items]);
+
   const pagination = React.useMemo(
     () => ({
       currentPage,
@@ -46,5 +50,5 @@ export const useCertificateSigningRequests = (): [
     [currentPage, setCurrentPage, itemCount],
   );
 
-  return [csrList?.items || [], isLoading || updating, error, refetch, pagination];
+  return [enrollmentItems, isLoading || updating, error, refetch, pagination];
 };

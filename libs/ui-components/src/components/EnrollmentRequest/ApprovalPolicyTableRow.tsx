@@ -1,15 +1,12 @@
 import * as React from 'react';
-import { Label } from '@patternfly/react-core';
 import { Td, Tr } from '@patternfly/react-table';
 
 import { type EnrollmentApprovalPolicy } from '@flightctl/types';
 
+import { Link, ROUTE } from '../../hooks/useNavigate';
 import { useTranslation } from '../../hooks/useTranslation';
-import {
-  getApprovalLimitText,
-  getApprovalLimitWarning,
-  getApprovalLimitWarningLabel,
-} from '../../utils/status/enrollmentApprovalPolicy';
+import ApprovalLimitDisplay from './ApprovalLimitDisplay';
+import ApprovalPolicyStatusLabel from './ApprovalPolicyStatusLabel';
 
 type ApprovalPolicyTableRowProps = {
   policy: EnrollmentApprovalPolicy;
@@ -19,27 +16,21 @@ type ApprovalPolicyTableRowProps = {
 const ApprovalPolicyTableRow = ({ policy, rowIndex }: ApprovalPolicyTableRowProps) => {
   const { t } = useTranslation();
   const name = policy.metadata.name as string;
-  const enabled = !!policy.spec.enabled;
-  const enrollmentCount = policy.status?.enrollmentCount ?? 0;
-  const approvalLimit = policy.spec.approvalLimit;
-  const warning = getApprovalLimitWarning(enrollmentCount, approvalLimit);
-  const warningLabel = getApprovalLimitWarningLabel(t, warning);
 
   return (
     <Tr data-testid={`approval-policy-${rowIndex}`}>
-      <Td dataLabel={t('Policy name')}>{name}</Td>
+      <Td dataLabel={t('Policy name')}>
+        <Link to={{ route: ROUTE.APPROVAL_POLICY_DETAILS, postfix: name }}>{name}</Link>
+      </Td>
       <Td dataLabel={t('Status')}>
-        <Label color={enabled ? 'green' : 'red'}>{enabled ? t('Enabled') : t('Disabled')}</Label>
+        <ApprovalPolicyStatusLabel enabled={!!policy.spec.enabled} />
       </Td>
       <Td dataLabel={t('Certificate')}>{policy.spec.certificateName}</Td>
       <Td dataLabel={t('Approval limit')}>
-        <span>{getApprovalLimitText(t, enrollmentCount, approvalLimit)}</span>
-        {warningLabel && (
-          <>
-            {' '}
-            <Label color="yellow">{warningLabel}</Label>
-          </>
-        )}
+        <ApprovalLimitDisplay
+          enrollmentCount={policy.status?.enrollmentCount ?? 0}
+          approvalLimit={policy.spec.approvalLimit}
+        />
       </Td>
     </Tr>
   );

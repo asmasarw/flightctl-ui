@@ -27,3 +27,32 @@ export const formatUsedByPolicies = (policyNames: string[] | undefined): string 
   }
   return policyNames.join(', ');
 };
+
+export type UsedByPoliciesState =
+  | { status: 'loading' }
+  | { status: 'unavailable' }
+  | { status: 'error' }
+  | { status: 'ready'; names: string[] };
+
+export const resolveUsedByPoliciesState = ({
+  canListPolicies,
+  isLoading,
+  error,
+  policyNames,
+}: {
+  canListPolicies: boolean;
+  isLoading: boolean;
+  error: unknown;
+  policyNames: string[] | undefined;
+}): UsedByPoliciesState => {
+  if (!canListPolicies) {
+    return { status: 'unavailable' };
+  }
+  if (error) {
+    return { status: 'error' };
+  }
+  if (isLoading) {
+    return { status: 'loading' };
+  }
+  return { status: 'ready', names: policyNames || [] };
+};

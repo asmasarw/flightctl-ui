@@ -13,6 +13,18 @@ export enum CertificateSigningRequestDisplayStatus {
   Unknown = 'Unknown',
 }
 
+/**
+ * Default enrollment signer name. The backend can override this via
+ * `ca.deviceEnrollmentSignerName`; we match the default plus the legacy shorthand
+ * the API normalizes on create.
+ */
+export const ENROLLMENT_SIGNER_NAME = 'flightctl.io/enrollment';
+
+const ENROLLMENT_SIGNER_NAMES = new Set([ENROLLMENT_SIGNER_NAME, 'enrollment']);
+
+export const isEnrollmentCertificate = (csr: CertificateSigningRequest): boolean =>
+  ENROLLMENT_SIGNER_NAMES.has(csr.spec.signerName);
+
 /** Client-side threshold for the "Expires soon" badge; not an API field. */
 export const CERTIFICATE_EXPIRES_SOON_DAYS = 30;
 

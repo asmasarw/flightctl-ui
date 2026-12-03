@@ -15,6 +15,7 @@ import {
   getCertificateStatusItems,
   getDerivedExpiry,
   isCertificateExpiresSoon,
+  isEnrollmentCertificate,
 } from './certificateSigningRequest';
 
 const t = ((key: string, options?: Record<string, unknown>) => {
@@ -31,6 +32,7 @@ const buildCsr = (overrides: {
   denied?: boolean;
   failed?: boolean;
   revoked?: boolean;
+  signerName?: string;
 }): CertificateSigningRequest => {
   const conditions: Condition[] = [];
   if (overrides.approved) {
@@ -67,7 +69,7 @@ const buildCsr = (overrides: {
     metadata: { name: 'test-cert' },
     spec: {
       request: 'csr',
-      signerName: 'flightctl.io/enrollment',
+      signerName: overrides.signerName ?? 'flightctl.io/enrollment',
       expirationSeconds: overrides.expirationSeconds,
     },
     status: {
@@ -83,6 +85,24 @@ const buildCsr = (overrides: {
     },
   };
 };
+
+describe('isEnrollmentCertificate', () => {
+  it('returns true for the default enrollment signer', () => {
+    expect(isEnrollmentCertificate(buildCsr({ signerName: 'flightctl.io/enrollment' }))).toBe(true);
+  });
+
+  it('returns true for the legacy enrollment shorthand', () => {
+    expect(isEnrollmentCertificate(buildCsr({ signerName: 'enrollment' }))).toBe(true);
+  });
+
+  it('returns false for a device-management signer', () => {
+    expect(isEnrollmentCertificate(buildCsr({ signerName: 'flightctl.io/device-management' }))).toBe(false);
+  });
+
+  it('returns false for an empty signer', () => {
+    expect(isEnrollmentCertificate(buildCsr({ signerName: '' }))).toBe(false);
+  });
+});
 
 describe('getDerivedExpiry', () => {
   it('returns undefined when issuedAt or expirationSeconds is missing', () => {
